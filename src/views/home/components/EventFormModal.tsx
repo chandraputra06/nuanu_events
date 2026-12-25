@@ -5,6 +5,7 @@ import { createEvent, updateEvent } from "@src/lib/api";
 import { toDateTimeLocalInput, toRFC3339OrNull } from "@src/lib/utils";
 import type { Event, EventRequest, EventStatus } from "@src/types/event";
 import { ErrorAlert } from "@src/views/components/ErrorAlert";
+import { ImageUploadField } from "@src/views/components/ImageUploadField";
 
 interface EventFormModalProps {
   initialEvent: Event | null;
@@ -27,11 +28,13 @@ export function EventFormModal({
     String(initialEvent?.capacity ?? 10)
   );
   const [status, setStatus] = useState<EventStatus>(initialEvent?.status ?? 0);
+  const [imageUrl, setImageUrl] = useState<string | null> (initialEvent?.image_url ?? null);
   const [eventDate, setEventDate] = useState(
     toDateTimeLocalInput(initialEvent?.event_date ?? null)
   );
 
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -74,6 +77,7 @@ export function EventFormModal({
       price: parsedPrice,
       capacity: parsedCapacity,
       status,
+      image_url: imageUrl,
       event_date: toRFC3339OrNull(eventDate),
     };
 
@@ -96,7 +100,7 @@ export function EventFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-semibold text-slate-900">
             {isEdit ? "Edit Event" : "Tambah Event Baru"}
@@ -104,7 +108,7 @@ export function EventFormModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={submitting}
+            disabled={submitting || uploadingImage}
             className="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
           >
             Tutup
@@ -220,25 +224,34 @@ export function EventFormModal({
             </p>
           </div>
 
+          <ImageUploadField
+            value={imageUrl}
+            onChange={setImageUrl}
+            onUploadingChange={setUploadingImage}
+            disabled={submitting}
+          />
+
           <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={onClose}
-              disabled={submitting}
+              disabled={submitting || uploadingImage}
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingImage}
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              {submitting
-                ? "Menyimpan..."
-                : isEdit
-                  ? "Simpan Perubahan"
-                  : "Buat Event"}
+              {uploadingImage
+                ? "Mengunggah gambar..."
+                : submitting
+                  ? "Menyimpan..."
+                  : isEdit
+                    ? "Simpan Perubahan"
+                    : "Buat Event"}
             </button>
           </div>
         </form>

@@ -14,6 +14,7 @@ export interface Event {
   price: number;
   capacity: number;
   status: EventStatus;
+  image_url: string | null;
   event_date: string | null;
   created_at: string;
   updated_at: string;
@@ -26,6 +27,7 @@ export interface EventRequest {
   price?: number;
   capacity: number;
   status?: EventStatus;
+  image_url?: string | null;
   event_date?: string | null;
 }
 
@@ -38,7 +40,14 @@ export interface SuccessResponse<T> {
   data: T;
 }
 
+export interface UploadImageResult {
+  url: string;
+  filename: string;
+  size: number;
+}
+
 export interface ErrorResponse {
   error: string;
   message: string;
 }
+

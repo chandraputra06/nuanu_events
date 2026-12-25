@@ -44,3 +44,22 @@ export function toRFC3339OrNull(localValue: string): string | null {
   if (Number.isNaN(d.getTime())) return null;
   return d.toISOString();
 }
+
+//menggabungkan file "/uploads/" dari go dengan origin backend.
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+
+export function resolveAssetUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+
+  const origin = new URL(API_BASE_URL).origin;
+  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+// ngubah ukuran byte menjadi format yang mudah dibaca (B, KB, MB)
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}

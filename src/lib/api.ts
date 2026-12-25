@@ -4,6 +4,7 @@ import type {
   EventRequest,
   GetEventsQuery,
   SuccessResponse,
+  UploadImageResult,
 } from "@src/types/event";
 
 const BASE_URL = (
@@ -63,5 +64,57 @@ export function updateEvent(id: string, payload: EventRequest): Promise<Event> {
 export function deleteEvent(id: string): Promise<Event> {
   return request<Event>(`/events/${id}`, {
     method: "DELETE",
+  });
+}
+
+export function uploadImage(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<UploadImageResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const formData = new FormData();
+    formData.append("image", file);
+
+    xhr.open("POST", `${BASE_URL}/uploads/image`);
+
+    // untuk mengirim persentase progress real-time (0 - 100) ke UI
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        const percent = Math.round((event.loaded / event.total) * 100);
+        onProgress(percent);
+      }
+    };
+
+    // handle balasan dari server Go setelah upload selesai
+    xhr.onload = () => {
+      let json: {
+        data?: UploadImageResult;
+        message?: string;
+        error?: string;
+      } | null = null;
+
+      try {
+        json = JSON.parse(xhr.responseText);
+      } catch {
+        json = null;
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && json?.data) {
+        onProgress?.(100);
+        resolve(json.data);
+      } else {
+        reject(
+          new Error(json?.message || json?.error || "Gagal mengunggah gambar.")
+        );
+      }
+    };
+
+    // untuk handle error jaringan (misal server Go belum jalan)
+    xhr.onerror = () => {
+      reject(new Error("Gagal terhubung ke server saat mengunggah gambar."));
+    };
+
+    xhr.send(formData);
   });
 }
