@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { uploadImage } from "@src/lib/api";
 import { formatFileSize, resolveAssetUrl } from "@src/lib/utils";
 import type { UploadImageResult } from "@src/types/event";
@@ -30,8 +36,9 @@ export function ImageUploadField({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadResult, setUploadResult] = useState<UploadImageResult | null>(
-    null
+    null,
   );
+  const [isDragging, setIsDragging] = useState(false);
 
   // Bersihkan blob URL preview dari memori saat unmount atau diganti
   useEffect(() => {
@@ -53,13 +60,10 @@ export function ImageUploadField({
     return null;
   }
 
-  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  async function processFile(file: File) {
     setErrorMsg(null);
 
-    //validate di sisi client
+    // validate di sisi client
     const validationError = validateFile(file);
     if (validationError) {
       setStatus("error");
@@ -68,7 +72,7 @@ export function ImageUploadField({
       return;
     }
 
-    //create preview lokal & mulai upload
+    // create preview lokal & mulai upload
     const preview = URL.createObjectURL(file);
     setLocalPreview(preview);
     setProgress(0);
@@ -83,13 +87,52 @@ export function ImageUploadField({
     } catch (err: unknown) {
       setStatus("error");
       setErrorMsg(
-        err instanceof Error ? err.message : "Gagal mengunggah gambar."
+        err instanceof Error ? err.message : "Gagal mengunggah gambar.",
       );
       setLocalPreview(null);
       if (inputRef.current) inputRef.current.value = "";
     } finally {
       onUploadingChange?.(false);
     }
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) void processFile(file);
+  }
+
+  function handleDragEnter(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!disabled && status !== "uploading") setIsDragging(true);
+  }
+
+  function handleDragOver(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!disabled && status !== "uploading") {
+      e.dataTransfer.dropEffect = "copy";
+      if (!isDragging) setIsDragging(true);
+    }
+  }
+
+  function handleDragLeave(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    // Hanya matikan status dragging jika kursor benar-benar keluar dari kotak
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      setIsDragging(false);
+    }
+  }
+
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (disabled || status === "uploading") return;
+
+    const file = e.dataTransfer.files?.[0];
+    if (file) void processFile(file);
   }
 
   function handleRemove() {
@@ -122,19 +165,33 @@ export function ImageUploadField({
 
       {/* State 1: Belum ada gambar & tidak sedang upload */}
       {!displayImage && !isUploading && (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={disabled}
-          className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-center transition hover:border-slate-500 hover:bg-slate-50 disabled:opacity-50"
+        <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          onClick={() => !disabled && inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (!disabled && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
+          onDragEnter={handleDragEnter}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-6 text-center transition 
+            ${isDragging ? "border-slate-400 bg-slate-50 hover:border-slate-500 hover:bg-slate-100" : "border-slate-300 bg-slate-50/70 hover:border-slate-500 hover:bg-slate-50"}
+            ${disabled ? "pointer-events-none opacity-50" : ""}`}
         >
-          <span className="text-sm font-medium text-slate-700">
-            Klik untuk pilih poster event
+          <span className="pointer-events-none text-sm font-medium text-slate-700">
+            {isDragging
+              ? "Lepas gambar di sini"
+              : "Klik untuk pilih atau tarik gambar ke sini"}
           </span>
-          <span className="mt-1 text-xs text-slate-500">
+          <span className="pointer-events-none mt-1 text-xs text-slate-500">
             JPG, PNG, atau WEBP — Maksimal 2 MB
           </span>
-        </button>
+        </div>
       )}
 
       {/* State 2: Sedang upload (Progress Bar) */}
@@ -165,30 +222,51 @@ export function ImageUploadField({
         </div>
       )}
 
-      {/* State 3: Result (Berhasil upload / sudah ada gambar saat Edit) */}
+      {/* State 3: Result (bisa klik Ganti atau langsung drag-and-drop untuk menimpa) */}
       {displayImage && !isUploading && (
-        <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-3">
+        <div
+          onDragEnter={handleDragEnter}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`relative flex items-center gap-3.5 rounded-xl border p-3 transition ${
+            isDragging
+              ? "border-dashed border-slate-900 bg-slate-100"
+              : "border-slate-200 bg-white"
+          }`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={displayImage}
             alt="Poster event"
-            className="h-16 w-16 shrink-0 rounded-lg border border-slate-100 object-cover"
+            className="pointer-events-none h-16 w-16 shrink-0 rounded-lg border border-slate-100 object-cover"
           />
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                {uploadResult ? "Upload berhasil" : "Poster tersimpan"}
-              </span>
-              {uploadResult && (
-                <span className="text-xs text-slate-500">
-                  {formatFileSize(uploadResult.size)}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 truncate font-mono text-xs text-slate-600">
-              {uploadResult?.filename ?? value}
-            </p>
+          <div className="pointer-events-none min-w-0 flex-1">
+            {isDragging ? (
+              <p className="text-sm font-medium text-slate-800">
+                Lepas di sini untuk mengganti poster
+              </p>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                    {uploadResult ? "Upload berhasil" : "Poster tersimpan"}
+                  </span>
+                  {uploadResult && (
+                    <span className="text-xs text-slate-500">
+                      {formatFileSize(uploadResult.size)}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 truncate font-mono text-xs text-slate-600">
+                  {uploadResult?.filename ?? value}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  Tarik gambar baru ke sini atau klik Ganti
+                </p>
+              </>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
