@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { EventFormModal } from "@/src/components/EventFormModal";
-import { deleteEvent, getEvents } from "@/src/lib/api";
+import { EventFormModal } from "@src/components/EventFormModal";
+import { deleteEvent, getEvents } from "@src/lib/api";
 import {
   EVENT_STATUS_STYLE,
   formatEventDate,
   formatRupiah,
-} from "@/src/lib/utils";
+} from "@src/lib/utils";
 import {
   EVENT_STATUS_LABEL,
   type Event,
   type EventStatus,
   type GetEventsQuery,
-} from "@/src/types/event";
+} from "@src/types/event";
 
 export default function HomePage() {
   const [events, setEvents] = useState<Event[]>([]);

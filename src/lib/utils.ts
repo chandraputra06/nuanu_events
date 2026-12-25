@@ -1,4 +1,4 @@
-import type { EventStatus } from "@/src/types/event";
+import type { EventStatus } from "@src/types/event";
 
 export const EVENT_STATUS_STYLE: Record<EventStatus, string> = {
   0: "bg-slate-100 text-slate-700 border-slate-200",

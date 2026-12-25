@@ -4,7 +4,7 @@ import type {
   EventRequest,
   GetEventsQuery,
   SuccessResponse,
-} from "@/src/types/event";
+} from "@src/types/event";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { createEvent, updateEvent } from "@/src/lib/api";
-import { toDateTimeLocalInput, toRFC3339OrNull } from "@/src/lib/utils";
-import type { Event, EventRequest, EventStatus } from "@/src/types/event";
+import { createEvent, updateEvent } from "@src/lib/api";
+import { toDateTimeLocalInput, toRFC3339OrNull } from "@src/lib/utils";
+import type { Event, EventRequest, EventStatus } from "@src/types/event";
 
 interface EventFormModalProps {
   initialEvent: Event | null;
