@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { createEvent, updateEvent } from "@src/lib/api";
 import { toDateTimeLocalInput, toRFC3339OrNull } from "@src/lib/utils";
 import type { Event, EventRequest, EventStatus } from "@src/types/event";
+import { ErrorAlert } from "@src/views/components/ErrorAlert";
 
 interface EventFormModalProps {
   initialEvent: Event | null;
@@ -111,11 +112,7 @@ export function EventFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
-          {formError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
-              {formError}
-            </div>
-          )}
+          {formError && <ErrorAlert message={formError} compact />}
 
           <div>
             <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-600">
@@ -196,7 +193,9 @@ export function EventFormModal({
               </label>
               <select
                 value={status}
-                onChange={(e) => setStatus(Number(e.target.value) as EventStatus)}
+                onChange={(e) =>
+                  setStatus(Number(e.target.value) as EventStatus)
+                }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
               >
                 <option value={0}>Draft</option>

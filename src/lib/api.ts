@@ -6,8 +6,9 @@ import type {
   SuccessResponse,
 } from "@src/types/event";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+).replace(/\/+$/, "");
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -27,17 +28,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     );
   }
 
-  return (json as SuccessResponse<T>).data;
+  return (json as SuccessResponse<T> | null)?.data as T;
 }
 
-export function getEvents(query?: GetEventsQuery): Promise<Event[]> {
+export async function getEvents(query?: GetEventsQuery): Promise<Event[]> {
   const params = new URLSearchParams();
   if (query?.category) params.set("category", query.category);
   // Cek !== undefined supaya status 0 (Draft) tetap terkirim ke backend
   if (query?.status !== undefined) params.set("status", String(query.status));
 
   const qs = params.toString();
-  return request<Event[]>(`/events${qs ? `?${qs}` : ""}`);
+  const data = await request<Event[] | null>(`/events${qs ? `?${qs}` : ""}`);
+  return data ?? [];
 }
 
 export function getEventById(id: string): Promise<Event> {
