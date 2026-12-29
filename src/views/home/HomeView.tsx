@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@src/context/AuthContext";
 import { deleteEvent, getEvents } from "@src/lib/api";
 import type { Event, EventStatus, GetEventsQuery } from "@src/types/event";
 import { ErrorAlert } from "@src/views/components/ErrorAlert";
@@ -12,6 +14,9 @@ import { EventFormModal } from "@src/views/home/components/EventFormModal";
 import { EventTable } from "@src/views/home/components/EventTable";
 
 export function HomeView() {
+  const router = useRouter();
+  const { user, isLoading: authLoading, logout } = useAuth();
+
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +31,13 @@ export function HomeView() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
     let active = true;
 
     const query: GetEventsQuery = {};
@@ -53,7 +65,7 @@ export function HomeView() {
     return () => {
       active = false;
     };
-  }, [appliedCategory, statusFilter, reloadTick]);
+  }, [user, appliedCategory, statusFilter, reloadTick]);
 
   function refresh() {
     setLoading(true);
@@ -115,6 +127,14 @@ export function HomeView() {
 
   const hasActiveFilter = appliedCategory !== "" || statusFilter !== "";
 
+  if (authLoading || !user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50">
+        <p className="text-sm text-slate-500">Memuat halaman...</p>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-10 text-slate-900">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -130,13 +150,25 @@ export function HomeView() {
               </span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
-          >
-            + Tambah Event
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-slate-500 sm:inline">
+              {user.name} ({user.role})
+            </span>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Keluar
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+            >
+              + Tambah Event
+            </button>
+          </div>
         </header>
 
         <EventFilterBar
